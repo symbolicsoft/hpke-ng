@@ -63,6 +63,11 @@ pub use kem::{
 };
 pub use psk::{MIN_PSK_LEN, Psk};
 
+#[cfg(feature = "hqc-draft")]
+pub use kem::hqc::{
+	HQC1_PROVISIONAL_ID, HQC3_PROVISIONAL_ID, HQC5_PROVISIONAL_ID, Hqc1Draft01, Hqc1Draft01WithId,
+	Hqc3Draft01, Hqc3Draft01WithId, Hqc5Draft01, Hqc5Draft01WithId,
+};
 #[cfg(feature = "pq")]
 pub use kem::pq::{MlKem768, MlKem1024, XWingDraft06};
 

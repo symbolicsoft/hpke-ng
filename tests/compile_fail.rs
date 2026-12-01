@@ -1,7 +1,7 @@
 //! To regenerate the compile-fail `.stderr` fixtures after
 //! an intentional change (e.g. a toolchain bump), run:
 //!
-//! `TRYBUILD=overwrite cargo test --features pq,hazmat-kat-internals --test compile_fail`
+//! `TRYBUILD=overwrite cargo test --features pq,hqc-draft,hazmat-kat-internals --test compile_fail`
 //!
 #[test]
 fn compile_fail() {
@@ -19,6 +19,9 @@ fn compile_fail() {
 	t.compile_fail("tests/compile_fail/export_only_no_seal.rs");
 	// Cannot call `seal_auth` with `MlKem768` as the KEM
 	t.compile_fail("tests/compile_fail/pq_no_auth.rs");
+	// Cannot call `seal_auth` with `Hqc3Draft01` as the KEM
+	#[cfg(feature = "hqc-draft")]
+	t.compile_fail("tests/compile_fail/hqc_no_auth.rs");
 	// A `ReceiverContext` (from `setup_receiver_*`) must NOT expose `seal`
 	t.compile_fail("tests/compile_fail/receiver_cannot_seal.rs");
 	// A `SenderContext` (from `setup_sender_*`) must NOT expose `open`

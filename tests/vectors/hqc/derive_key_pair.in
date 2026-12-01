@@ -1,0 +1,18 @@
+// Generated with Python hashlib.shake_256 from the LabeledDerive definition in
+// draft-ietf-hpke-hpke: SHAKE256(ikm || "HPKE-v1" || suite_id || I2OSP(len(label),2)
+// || label || I2OSP(L,2) || context, L), context empty.
+#[test]
+fn derive_key_pair_matches_independent_labeled_derive() {
+	assert_eq!(hex::encode(&Hqc1Draft01WithId::<0xff01>::sk_to_bytes(&Hqc1Draft01WithId::<0xff01>::derive_key_pair(&hex::decode("").unwrap()).unwrap().0)[..]), "5d094a22cd576f6a186187c930cf0b229ed72f30f2a08a04b760a10a03bc2e14");
+	assert_eq!(hex::encode(&Hqc1Draft01WithId::<0xff01>::sk_to_bytes(&Hqc1Draft01WithId::<0xff01>::derive_key_pair(&hex::decode("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f").unwrap()).unwrap().0)[..]), "a1a425d7dbddd62df201990ff6637d5e43f4f43df52fcdadfeaea6faa6ad5b28");
+	assert_eq!(hex::encode(&Hqc1Draft01WithId::<0xff01>::sk_to_bytes(&Hqc1Draft01WithId::<0xff01>::derive_key_pair(&hex::decode("68706b652d6e672068716320646572697665207465737420696b6d2c206c6f6e676572207468616e207468697274792d74776f206f63746574732e2e2e2e2e").unwrap()).unwrap().0)[..]), "a53e4250a5302977ba743999b7d7b361b22184e94e01b8152fb13b1bc4a6f9c7");
+	assert_eq!(hex::encode(&Hqc3Draft01WithId::<0xff03>::sk_to_bytes(&Hqc3Draft01WithId::<0xff03>::derive_key_pair(&hex::decode("").unwrap()).unwrap().0)[..]), "30c598b9f5d357a48e900182837e8a19ac2ae033369a0cbd8f5d68b2aedd6008");
+	assert_eq!(hex::encode(&Hqc3Draft01WithId::<0xff03>::sk_to_bytes(&Hqc3Draft01WithId::<0xff03>::derive_key_pair(&hex::decode("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f").unwrap()).unwrap().0)[..]), "1a63c3c17173332ce49654c8a8f4972306b55ad374f5d79636870c78dca6968d");
+	assert_eq!(hex::encode(&Hqc3Draft01WithId::<0xff03>::sk_to_bytes(&Hqc3Draft01WithId::<0xff03>::derive_key_pair(&hex::decode("68706b652d6e672068716320646572697665207465737420696b6d2c206c6f6e676572207468616e207468697274792d74776f206f63746574732e2e2e2e2e").unwrap()).unwrap().0)[..]), "d296c881b893d48bd3449687d177dc7e067bc19e68f57224bdae54999017cd21");
+	assert_eq!(hex::encode(&Hqc5Draft01WithId::<0xff05>::sk_to_bytes(&Hqc5Draft01WithId::<0xff05>::derive_key_pair(&hex::decode("").unwrap()).unwrap().0)[..]), "074004585a3acc2438eaf1d12c2426482a163440aafe1d258100e3f361575a6a");
+	assert_eq!(hex::encode(&Hqc5Draft01WithId::<0xff05>::sk_to_bytes(&Hqc5Draft01WithId::<0xff05>::derive_key_pair(&hex::decode("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f").unwrap()).unwrap().0)[..]), "b56606be668d7884e8b8a6fc09589d06a4a5b50ad6ce2a41ab643e965b8f3f3e");
+	assert_eq!(hex::encode(&Hqc5Draft01WithId::<0xff05>::sk_to_bytes(&Hqc5Draft01WithId::<0xff05>::derive_key_pair(&hex::decode("68706b652d6e672068716320646572697665207465737420696b6d2c206c6f6e676572207468616e207468697274792d74776f206f63746574732e2e2e2e2e").unwrap()).unwrap().0)[..]), "08b923f87326b7fc21def51dc1b97ad3abfc6fe17f49d7e3651518c5bf9e0629");
+	assert_eq!(hex::encode(&Hqc3Draft01WithId::<0x0043>::sk_to_bytes(&Hqc3Draft01WithId::<0x0043>::derive_key_pair(&hex::decode("").unwrap()).unwrap().0)[..]), "15727a94008de9b3d83b1c06bee9c0a1842fd8938831407fbfce67c747e93ecf");
+	assert_eq!(hex::encode(&Hqc3Draft01WithId::<0x0043>::sk_to_bytes(&Hqc3Draft01WithId::<0x0043>::derive_key_pair(&hex::decode("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f").unwrap()).unwrap().0)[..]), "05053fc0c3044197617969fdb0441b54a7827cba9d950fa84dd640c7871a5523");
+	assert_eq!(hex::encode(&Hqc3Draft01WithId::<0x0043>::sk_to_bytes(&Hqc3Draft01WithId::<0x0043>::derive_key_pair(&hex::decode("68706b652d6e672068716320646572697665207465737420696b6d2c206c6f6e676572207468616e207468697274792d74776f206f63746574732e2e2e2e2e").unwrap()).unwrap().0)[..]), "19f2b927319158c717cddf125acd7eacd157430ed999b05997e710b8cec0b88d");
+}

@@ -1,0 +1,13 @@
+error[E0599]: the associated function or constant `seal_auth` exists for struct `hpke_ng::Hpke<Hqc3Draft01WithId<65283>, hpke_ng::HkdfSha256, hpke_ng::ChaCha20Poly1305>`, but its trait bounds were not satisfied
+  --> tests/compile_fail/hqc_no_auth.rs:12:71
+   |
+12 |     let (_enc, _ct) = Hpke::<Hqc3Draft01, HkdfSha256, ChaCha20Poly1305>::seal_auth(
+   |                                                                          ^^^^^^^^^ associated function or constant cannot be called due to unsatisfied trait bounds
+   |
+  ::: src/kem/hqc.rs
+   |
+   |         pub struct $marker<const KEM_ID: u16>;
+   |         -------------------------------------- doesn't satisfy `Hqc3Draft01WithId<65283>: AuthKem`
+   |
+   = note: the following trait bounds were not satisfied:
+           `Hqc3Draft01WithId<65283>: AuthKem`
