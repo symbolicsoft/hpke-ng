@@ -57,9 +57,6 @@ rand                = "0.10"
 rand_chacha         = "0.10"
 criterion           = { version = "0.8", features = ["html_reports"] }
 hex                 = "0.4"
-# Independent HQC implementation (tracks the 2025-08-22 spec), used only as a
-# differential-test oracle for the `hqc-draft` feature. Not production code.
-hqcr                = "0.3"
 shake               = "0.1"
 hpke                = { version = "0.14", default-features = false, features = ["x25519", "nistp", "aes", "chacha", "alloc", "mlkem"] }
 
@@ -80,7 +77,7 @@ name = "kat_hqc"
 required-features = ["hqc-draft"]
 
 [[test]]
-name = "differential_hqcr"
+name = "hqc_draft"
 required-features = ["hqc-draft"]
 
 [[example]]

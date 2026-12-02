@@ -1,0 +1,18 @@
+[package]
+name         = "hpke-ng-differential-hqcr"
+version      = "0.0.0"
+publish      = false
+edition      = "2024"
+
+# Break out of any parent workspace. Run with
+#   cargo test --manifest-path differential-hqcr/Cargo.toml
+# Kept apart so `hqcr` (a test oracle only) is not a dev-dependency of
+# hpke-ng and does not build in every test configuration.
+[workspace]
+
+[dev-dependencies]
+hpke-ng   = { path = "..", features = ["hqc-draft"] }
+# Independent HQC implementation (tracks the 2025-08-22 spec). Not production code.
+hqcr      = "0.3"
+rand      = "0.10"
+rand_core = "0.10"

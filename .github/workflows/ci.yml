@@ -67,6 +67,21 @@ jobs:
       - name: cargo build --release
         run: cargo build --release
 
+  hqcr-differential:
+    name: HQC differential (hqcr)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - working-directory: differential-hqcr
+        run: cargo fmt --check
+      - working-directory: differential-hqcr
+        run: cargo clippy --all-targets -- -D warnings
+      - working-directory: differential-hqcr
+        run: cargo test
+
   no-std:
     name: no-std check (thumbv7em-none-eabihf)
     runs-on: ubuntu-latest

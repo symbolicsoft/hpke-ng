@@ -183,7 +183,8 @@ cargo test --features pq                                          # + post-quant
 cargo test --features pq,hazmat-kat-internals                     # + RFC 9180 KAT
 cargo test --features pq,hazmat-kat-internals --test compile_fail # + compile-time invariant tests
 cargo test --features pq,hazmat-differential,hazmat-kat-internals # + differential vs hpke-rs
-cargo test --features hqc-draft                                   # + HQC official KATs, hqcr differential (needs vectors, below)
+cargo test --features hqc-draft                                   # + HQC official KATs (needs vectors, below)
+cargo test --manifest-path differential-hqcr/Cargo.toml           # HQC KEMs vs hqcr (separate crate)
 ```
 
 The official HQC known-answer vectors (about 11 MB) are not committed. After `cargo fetch`, copy them from the `hqc-kem` crate (see `tests/vectors/hqc/README.md`):
@@ -202,7 +203,7 @@ Coverage includes:
 - **Roundtrip matrix** — 57 macro-generated tests across every ciphersuite × mode combination.
 - **Negative matrix** — 19 tests asserting that each transcript input actually binds (`info`, `aad`, PSK, PSK ID, sender public key), that tampered, truncated and replayed ciphertexts are refused, and that a failed `open` leaves the sequence counter untouched.
 - **Known-answer tests** — the RFC 9180 vectors for X25519, X448, P-256, P-521 and secp256k1, plus the official X-Wing draft vectors and all 300 official HQC vectors (driven through the public `Kem` API).
-- **Cross-implementation differential** — against `hpke-rs` (X25519, P-256, secp256k1) and against `rust-hpke` (P-384, P-521, ML-KEM-768, ML-KEM-1024, X-Wing, with X25519/P-256 as controls). HQC is checked against `hqcr`, a second HQC implementation; cases that differ because of the HQC revision mismatch are `#[ignore]`d with the reason. Between them, every supported KEM is checked against either published vectors or an independent implementation. For HQC this holds at the KEM layer only: the draft publishes no HPKE-level vectors, and only HQC-3 ciphertexts cross-check against `hqcr`.
+- **Cross-implementation differential** — against `hpke-rs` (X25519, P-256, secp256k1) and against `rust-hpke` (P-384, P-521, ML-KEM-768, ML-KEM-1024, X-Wing, with X25519/P-256 as controls). HQC is checked against `hqcr`, a second HQC implementation, in the separate `differential-hqcr` crate (so `hqcr` is not a dev-dependency); cases that differ because of the HQC revision mismatch are `#[ignore]`d with the reason. Between them, every supported KEM is checked against either published vectors or an independent implementation. For HQC this holds at the KEM layer only: the draft publishes no HPKE-level vectors, and only HQC-3 ciphertexts cross-check against `hqcr`.
 - **Compile-fail tests** — locking in the type-system invariants: `Context` is non-cloneable, `ExportOnly` cannot seal, PQ and HQC KEMs cannot authenticate, each key-schedule path rejects the wrong mode tag, and external crates cannot implement the sealed supertrait.
 - **Unit tests** — including direct verification of the RFC 9180 §5.2 nonce derivation formula (`nonce = base_nonce XOR I2OSP(seq, Nn)`) at sequence-number boundaries.
 - **Fuzzing** — five `cargo-fuzz` targets over the parsers, `DeriveKeyPair`, the key schedule, and `open`; panics are treated as bugs.
