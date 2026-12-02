@@ -1,0 +1,11 @@
+# Advisory check for the runtime dependency graph only. CI runs it as
+#
+#   cargo deny --exclude-dev --all-features --config deny-runtime.toml check advisories
+#
+# It deliberately carries none of deny.toml's ignores: those are keyed by
+# advisory ID, which cargo-deny cannot scope to a crate version, so on their
+# own they would also mask the same advisory hitting a runtime dependency.
+
+[advisories]
+version = 2
+yanked = "deny"

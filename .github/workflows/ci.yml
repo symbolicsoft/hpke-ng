@@ -100,6 +100,12 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check advisories bans licenses sources
+      # deny.toml's advisory ignores are for dev-only crates but match by ID;
+      # re-check the runtime graph with no ignores so they cannot mask a hit.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          arguments: --exclude-dev --all-features --config deny-runtime.toml
+          command: check advisories
 
   package:
     name: cargo package
