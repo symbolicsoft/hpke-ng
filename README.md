@@ -75,6 +75,11 @@ The `hqc-draft` feature adds HQC, a code-based KEM selected by NIST as the backu
 - **A hedge, not an upgrade.** A standalone HQC suite is not a hybrid and has no classical fallback, and HQC has far less deployment history than ML-KEM. Use it beside ML-KEM or X-Wing for algorithm diversity.
 - **Cost.** HQC-3 encapsulated keys are 8,978 bytes and public keys 4,514 bytes (HQC-5: 14,421 and 7,237), and each operation takes milliseconds rather than tens of microseconds. Prefer HQC-3 or HQC-5; the draft recommends against HQC-1.
 
+[`examples/hqc_suite.rs`](examples/hqc_suite.rs) walks through the whole `Hpke<Hqc3Draft01, HkdfSha256, Aes256Gcm>` suite: key serialization, Base and PSK modes, multi-message contexts, the exporter, implicit rejection, and matching a peer's KEM ID.
+```bash
+cargo run --release --example hqc_suite --features hqc-draft
+```
+
 ## Performance
 
 `hpke-ng` is benchmarked head-to-head against the two major Rust HPKE libraries, `hpke-rs` and `rust-hpke`, across **137 benchmark cells** (76 against `hpke-rs`, 61 against `rust-hpke`) spanning every supported ciphersuite. A cell counts as a *tie* when the two medians fall within ±2% of each other.

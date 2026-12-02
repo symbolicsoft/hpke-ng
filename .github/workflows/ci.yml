@@ -60,6 +60,8 @@ jobs:
           cp "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/hqc-kem-0.1.0-rc.0/kat/hqc-*.rsp tests/vectors/hqc/
       - name: cargo test (hqc-draft)
         run: cargo test --features hqc-draft
+      - name: cargo run --example hqc_suite
+        run: cargo run --example hqc_suite --features hqc-draft
       - name: cargo test (pq + hqc-draft + both hazmat features)
         run: cargo test --features pq,hqc-draft,hazmat-differential,hazmat-kat-internals
       - name: cargo build --release

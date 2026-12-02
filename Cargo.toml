@@ -83,6 +83,10 @@ required-features = ["hqc-draft"]
 name = "differential_hqcr"
 required-features = ["hqc-draft"]
 
+[[example]]
+name = "hqc_suite"
+required-features = ["hqc-draft"]
+
 [[bench]]
 name = "bench"
 harness = false
