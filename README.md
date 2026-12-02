@@ -43,7 +43,7 @@ The design takes one position on each: no provider abstraction, no owned RNG, ty
 - **Type-tagged keys.** Private keys carry their KEM in their type, so passing a `DhKemP256` key into an X25519 suite is rejected by the compiler, not at runtime.
 - **Caller-provided RNG.** No PRNG owned by the configuration; cloning cannot alias randomness.
 - **Structural nonce-reuse prevention.** `Context` is non-cloneable and refuses to encrypt at `seq == u64::MAX`.
-- **`no_std` + `alloc`.** `HpkeError` implements `core::error::Error` regardless; the default `std` feature only forwards `std` to the `subtle` dependency.
+- **`no_std` + `alloc`.** `HpkeError` implements `core::error::Error` regardless; the default `std` feature forwards `std` to the `subtle` dependency and, with `hqc-draft`, to `hqc-kem` (enabling its runtime CPU-feature detection for the carry-less-multiply backend).
 - **One provider stack.** All primitives from RustCrypto-org crates.
 
 ## Compile-time guarantees
