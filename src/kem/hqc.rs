@@ -132,7 +132,8 @@ macro_rules! hqc_variant {
 			) -> Result<(Self::PrivateKey, Self::PublicKey), HpkeError> {
 				let mut seed = Zeroizing::new([0u8; 32]);
 				rng.fill_bytes(&mut seed[..]);
-				Ok($from_seed(&seed))
+				let (sk, ek) = $from_seed(&seed);
+				Ok((sk, $pk_wrap(Box::new(ek))))
 			}
 
 			fn derive_key_pair(
@@ -145,7 +146,8 @@ macro_rules! hqc_variant {
 					ikm,
 					&mut seed[..],
 				)?;
-				Ok($from_seed(&seed))
+				let (sk, ek) = $from_seed(&seed);
+				Ok((sk, $pk_wrap(Box::new(ek))))
 			}
 
 			fn encap<R: CryptoRng>(
@@ -190,7 +192,8 @@ macro_rules! hqc_variant {
 				}
 				let mut seed = Zeroizing::new([0u8; 32]);
 				seed.copy_from_slice(b);
-				let (sk, _pk) = $from_seed(&seed);
+				// Upstream keygen always derives the public key; drop it unboxed.
+				let (sk, _ek) = $from_seed(&seed);
 				Ok(sk)
 			}
 
@@ -216,13 +219,13 @@ macro_rules! hqc_variant {
 		// copy that never drops, so clone it to the heap instead and drop the
 		// stack value, whose `Drop` scrubs it. Temporaries inside upstream
 		// keygen are beyond this crate's reach (best effort, as for ML-KEM).
-		fn $from_seed(seed: &[u8; 32]) -> ($sk_wrap, $pk_wrap) {
+		fn $from_seed(seed: &[u8; 32]) -> ($sk_wrap, hqc_kem::EncapsulationKey<$params>) {
 			let (ek, dk) = hqc_kem::HqcKem::<$params>::generate_key_deterministic(seed);
 			let dk_boxed = Box::new(dk.clone());
 			drop(dk);
 			(
 				$sk_wrap { seed: *seed, dk: Some(dk_boxed) },
-				$pk_wrap(Box::new(ek)),
+				ek,
 			)
 		}
 	};
