@@ -47,6 +47,13 @@ doc   = false
 bench = false
 
 [[bin]]
+name  = "derive_key_pair_frodo"
+path  = "fuzz_targets/derive_key_pair_frodo.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
 name  = "open_frodo"
 path  = "fuzz_targets/open_frodo.rs"
 test  = false

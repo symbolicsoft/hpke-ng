@@ -197,7 +197,7 @@ Coverage includes:
 - **Cross-implementation differential** — against `hpke-rs` (X25519, P-256, secp256k1) and against `rust-hpke` (P-384, P-521, ML-KEM-768, ML-KEM-1024, X-Wing, with X25519/P-256 as controls). Between the two, every supported KEM is checked against either published vectors or an independent implementation (FrodoKEM against the ISO vectors, at the KEM layer: no HPKE-level FrodoKEM vectors exist).
 - **Compile-fail tests** — locking in the type-system invariants: `Context` is non-cloneable, `ExportOnly` cannot seal, PQ and FrodoKEM KEMs cannot authenticate, each key-schedule path rejects the wrong mode tag, and external crates cannot implement the sealed supertrait.
 - **Unit tests** — including direct verification of the RFC 9180 §5.2 nonce derivation formula (`nonce = base_nonce XOR I2OSP(seq, Nn)`) at sequence-number boundaries.
-- **Fuzzing** — six `cargo-fuzz` targets over the parsers, `DeriveKeyPair`, the key schedule, and `open` (X25519 and FrodoKEM-976), with FrodoKEM included in every per-KEM target; panics are treated as bugs. FrodoKEM keys and ciphertexts exceed libFuzzer's default 4096-byte input limit, so raise it:
+- **Fuzzing** — seven `cargo-fuzz` targets over the parsers, `DeriveKeyPair` (FrodoKEM in its own target), the key schedule, and `open` (X25519 and FrodoKEM-976), with FrodoKEM included in every per-KEM parser target; panics are treated as bugs. FrodoKEM keys and ciphertexts exceed libFuzzer's default 4096-byte input limit, so raise it:
   ```bash
   cargo fuzz run -O open_frodo -- -max_len=32768
   ```

@@ -119,6 +119,7 @@ jobs:
           - open
           - key_schedule
           - derive_key_pair
+          - derive_key_pair_frodo
           - open_frodo
     steps:
       - uses: actions/checkout@v4
