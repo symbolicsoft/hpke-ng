@@ -33,6 +33,7 @@ p521             = { version = "0.14", default-features = false, features = ["ar
 k256             = { version = "0.14", default-features = false, features = ["arithmetic", "ecdh"] }
 ml-kem           = { version = "0.3.2", default-features = false, features = ["zeroize"], optional = true }
 x-wing           = { version = "0.1.0", default-features = false, features = ["zeroize"], optional = true }
+frodo-kem-rs     = { version = "0.10", default-features = false, features = ["frodo976aes", "frodo976shake", "frodo1344aes", "frodo1344shake"], optional = true }
 
 [features]
 default = ["std"]
@@ -40,6 +41,9 @@ default = ["std"]
 # error types implement `core::error::Error` unconditionally.
 std     = ["subtle/std"]
 pq      = ["dep:ml-kem", "dep:x-wing", "dep:shake"]
+# Experimental and exempt from semver: FrodoKEM (ISO/IEC 18033-2 Amd 2) has no
+# HPKE specification yet. Requires std: the backend does not build without it.
+frodokem = ["std", "dep:frodo-kem-rs", "dep:shake"]
 comparative = ["pq"]
 hazmat-differential  = []
 hazmat-kat-internals = []

@@ -9,7 +9,11 @@ use crate::HpkeError;
 use crate::sealed::Sealed;
 
 pub mod dh;
-#[cfg(feature = "pq")]
+#[cfg(feature = "frodokem")]
+pub mod frodo;
+#[cfg(feature = "frodokem")]
+pub(crate) mod kem_id;
+#[cfg(any(feature = "pq", feature = "frodokem"))]
 pub(crate) mod labeled_derive;
 #[cfg(feature = "pq")]
 pub mod pq;
