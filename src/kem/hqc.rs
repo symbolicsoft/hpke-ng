@@ -11,6 +11,16 @@
 //! provisional value. Everything except the ID is fixed by the draft and the
 //! HQC specification and is pinned by the official known-answer tests.
 //!
+//! The ID must not be `0x0000` (reserved) or a value IANA has already
+//! assigned to another KEM; such an ID is a compile-time error wherever the
+//! KEM is used:
+//!
+//! ```compile_fail
+//! use hpke_ng::{Hqc3Draft01WithId, Kem};
+//! // 0x0041 is ML-KEM-768.
+//! let _ = Hqc3Draft01WithId::<0x0041>::derive_key_pair(b"ikm");
+//! ```
+//!
 //! # HQC revision
 //!
 //! The backend, `hqc-kem` 0.1.0-rc.0, follows HQC reference commit `161cd4f`
@@ -42,6 +52,33 @@ use crate::kem::labeled_derive::{DERIVE_KEY_PAIR_LABEL, shake256_labeled_derive}
 use crate::kem::{Kem, kem_suite_id};
 use crate::sealed::Sealed;
 
+/// KEM IDs an HQC KEM may not use: `0x0000` (reserved) and every value in the
+/// IANA "HPKE KEM Identifiers" registry (checked 2026-12-03).
+const RESERVED_OR_REGISTERED_KEM_IDS: &[u16] = &[
+	0x0000, // Reserved
+	0x0010, 0x0011, 0x0012, // DHKEM(P-256/P-384/P-521)
+	0x0013, 0x0014, 0x0015, // DHKEM(CP-256/CP-384/CP-521)
+	0x0016, // DHKEM(secp256k1)
+	0x0020, 0x0021, 0x0022, // DHKEM(X25519/X448/X25519+Elligator)
+	0x0030, // X25519Kyber768Draft00
+	0x0040, 0x0041, 0x0042, // ML-KEM-512/768/1024
+	0x0050, 0x0051, // MLKEM768-P256, MLKEM1024-P384
+	0x647A, // X-Wing
+];
+
+/// Returns `id`, or fails const evaluation if it is reserved or registered.
+const fn checked_kem_id(id: u16) -> u16 {
+	let mut i = 0;
+	while i < RESERVED_OR_REGISTERED_KEM_IDS.len() {
+		assert!(
+			RESERVED_OR_REGISTERED_KEM_IDS[i] != id,
+			"HQC KEM ID is 0x0000 or already assigned by IANA to another KEM"
+		);
+		i += 1;
+	}
+	id
+}
+
 /// Shared secret produced by HQC encap/decap (32 bytes for every parameter set).
 pub struct HqcSharedSecret([u8; 32]);
 
@@ -72,6 +109,9 @@ macro_rules! hqc_variant {
 		pub const $id_const: u16 = $id;
 
 		#[doc = concat!("`", $variant, "` (draft-reddy-hpke-hqc-01) with an explicit HPKE KEM ID. Private keys serialize as the 32-byte seed.")]
+		///
+		/// `KEM_ID` must not be `0x0000` or an IANA-registered KEM ID; either is
+		/// a compile-time error wherever the KEM is used.
 		#[derive(Debug, Clone, Copy, Default)]
 		pub struct $marker<const KEM_ID: u16>;
 		impl<const KEM_ID: u16> Sealed for $marker<KEM_ID> {}
@@ -116,7 +156,7 @@ macro_rules! hqc_variant {
 		}
 
 		impl<const KEM_ID: u16> Kem for $marker<KEM_ID> {
-			const ID: u16 = KEM_ID;
+			const ID: u16 = checked_kem_id(KEM_ID);
 			const ENCAPPED_KEY_LEN: usize = $nenc;
 			const PUBLIC_KEY_LEN: usize = $npk;
 			const PRIVATE_KEY_LEN: usize = 32;
@@ -130,6 +170,7 @@ macro_rules! hqc_variant {
 			fn generate<R: CryptoRng>(
 				rng: &mut R,
 			) -> Result<(Self::PrivateKey, Self::PublicKey), HpkeError> {
+				const { Self::ID };
 				let mut seed = Zeroizing::new([0u8; 32]);
 				rng.fill_bytes(&mut seed[..]);
 				let (sk, ek) = $from_seed(&seed);
@@ -139,6 +180,7 @@ macro_rules! hqc_variant {
 			fn derive_key_pair(
 				ikm: &[u8],
 			) -> Result<(Self::PrivateKey, Self::PublicKey), HpkeError> {
+				const { Self::ID };
 				let mut seed = Zeroizing::new([0u8; 32]);
 				shake256_labeled_derive(
 					kem_suite_id(Self::ID),
@@ -154,6 +196,7 @@ macro_rules! hqc_variant {
 				rng: &mut R,
 				pk_r: &Self::PublicKey,
 			) -> Result<(Self::SharedSecret, Self::EncappedKey), HpkeError> {
+				const { Self::ID };
 				// `rand::CryptoRng` (upstream's bound) is the `rand_core` trait
 				// re-exported, so hpke-ng's RNG passes straight through and
 				// (m, salt) sampling stays upstream.
@@ -167,6 +210,7 @@ macro_rules! hqc_variant {
 				enc: &Self::EncappedKey,
 				sk_r: &Self::PrivateKey,
 			) -> Result<Self::SharedSecret, HpkeError> {
+				const { Self::ID };
 				let dk = sk_r.dk.as_ref().ok_or(HpkeError::DecapError)?;
 				let ct = hqc_kem::Ciphertext::<$params>::try_from(enc.0.as_slice())
 					.map_err(|_| HpkeError::InvalidEncappedKey)?;
@@ -178,6 +222,7 @@ macro_rules! hqc_variant {
 			}
 
 			fn pk_from_bytes(b: &[u8]) -> Result<Self::PublicKey, HpkeError> {
+				const { Self::ID };
 				if b.len() != Self::PUBLIC_KEY_LEN {
 					return Err(HpkeError::InvalidPublicKey);
 				}
@@ -187,6 +232,7 @@ macro_rules! hqc_variant {
 			}
 
 			fn sk_from_bytes(b: &[u8]) -> Result<Self::PrivateKey, HpkeError> {
+				const { Self::ID };
 				if b.len() != Self::PRIVATE_KEY_LEN {
 					return Err(HpkeError::InvalidPrivateKey);
 				}
@@ -198,6 +244,7 @@ macro_rules! hqc_variant {
 			}
 
 			fn enc_from_bytes(b: &[u8]) -> Result<Self::EncappedKey, HpkeError> {
+				const { Self::ID };
 				if b.len() != Self::ENCAPPED_KEY_LEN {
 					return Err(HpkeError::InvalidEncappedKey);
 				}
@@ -205,10 +252,12 @@ macro_rules! hqc_variant {
 			}
 
 			fn pk_to_bytes(pk: &Self::PublicKey) -> Vec<u8> {
+				const { Self::ID };
 				pk.as_ref().to_vec()
 			}
 
 			fn sk_to_bytes(sk: &Self::PrivateKey) -> Zeroizing<Vec<u8>> {
+				const { Self::ID };
 				Zeroizing::new(sk.seed.to_vec())
 			}
 		}
@@ -314,6 +363,49 @@ mod tests {
 			}
 		};
 	}
+	#[test]
+	fn kem_id_accepts_unassigned() {
+		for id in [0xFF01, 0xFF03, 0xFF05, 0x0001, 0x0043, 0x1234, 0xFFFF] {
+			assert_eq!(checked_kem_id(id), id);
+		}
+	}
+
+	#[test]
+	fn kem_id_rejects_reserved_and_registered() {
+		for &id in RESERVED_OR_REGISTERED_KEM_IDS {
+			assert!(
+				std::panic::catch_unwind(|| checked_kem_id(id)).is_err(),
+				"0x{id:04X}"
+			);
+		}
+	}
+
+	#[test]
+	fn kem_id_list_covers_this_crates_kems() {
+		use crate::{
+			DhKemK256HkdfSha256, DhKemP256HkdfSha256, DhKemP384HkdfSha384, DhKemP521HkdfSha512,
+			DhKemX448HkdfSha512, DhKemX25519HkdfSha256,
+		};
+		for id in [
+			DhKemP256HkdfSha256::ID,
+			DhKemP384HkdfSha384::ID,
+			DhKemP521HkdfSha512::ID,
+			DhKemK256HkdfSha256::ID,
+			DhKemX25519HkdfSha256::ID,
+			DhKemX448HkdfSha512::ID,
+		] {
+			assert!(RESERVED_OR_REGISTERED_KEM_IDS.contains(&id), "0x{id:04X}");
+		}
+		#[cfg(feature = "pq")]
+		for id in [
+			crate::MlKem768::ID,
+			crate::MlKem1024::ID,
+			crate::XWingDraft06::ID,
+		] {
+			assert!(RESERVED_OR_REGISTERED_KEM_IDS.contains(&id), "0x{id:04X}");
+		}
+	}
+
 	t!(hqc1, Hqc1Draft01);
 	t!(hqc3, Hqc3Draft01);
 	t!(hqc5, Hqc5Draft01);

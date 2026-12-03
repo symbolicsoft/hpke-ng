@@ -62,7 +62,7 @@ The design takes one position on each: no provider abstraction, no owned RNG, ty
 |-----------|----------|
 | KEMs      | `DhKemX25519HkdfSha256`, `DhKemX448HkdfSha512`, `DhKemP256HkdfSha256`, `DhKemP384HkdfSha384`, `DhKemP521HkdfSha512`, `DhKemK256HkdfSha256` |
 | KEMs (post-quantum, `pq` feature) | `XWingDraft06`, `MlKem768`, `MlKem1024` — registered by [draft-ietf-hpke-pq](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/), not RFC 9180 |
-| KEMs (code-based, `hqc-draft` feature, **experimental**) | `Hqc1Draft01`, `Hqc3Draft01`, `Hqc5Draft01` (and `HqcNDraft01WithId<ID>`) — [draft-reddy-hpke-hqc-01](https://datatracker.ietf.org/doc/draft-reddy-hpke-hqc/) standalone KEMs. No IANA codepoints exist yet, so the aliases use provisional IDs `0xFF01`/`0xFF03`/`0xFF05`; use the `WithId` form to match a peer. See [HQC (experimental)](#hqc-experimental) |
+| KEMs (code-based, `hqc-draft` feature, **experimental**) | `Hqc1Draft01`, `Hqc3Draft01`, `Hqc5Draft01` (and `HqcNDraft01WithId<ID>`) — [draft-reddy-hpke-hqc-01](https://datatracker.ietf.org/doc/draft-reddy-hpke-hqc/) standalone KEMs. No IANA codepoints exist yet, so the aliases use provisional IDs `0xFF01`/`0xFF03`/`0xFF05`; use the `WithId` form to match a peer (`0x0000` and IANA-registered IDs are compile errors). See [HQC (experimental)](#hqc-experimental) |
 | KDFs      | `HkdfSha256`, `HkdfSha384`, `HkdfSha512` |
 | AEADs     | `Aes128Gcm`, `Aes256Gcm`, `ChaCha20Poly1305`, `ExportOnly` |
 | Modes     | Base, Psk, Auth, AuthPsk |
