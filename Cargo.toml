@@ -89,6 +89,10 @@ required-features = ["pq", "hazmat-kat-internals"]
 name = "kat_frodokem"
 required-features = ["frodokem"]
 
+[[example]]
+name = "frodokem_suite"
+required-features = ["frodokem"]
+
 [[bench]]
 name = "bench"
 harness = false
