@@ -29,8 +29,9 @@ pub(crate) fn shake256_labeled_derive(
 ) -> Result<(), HpkeError> {
 	use shake::digest::{ExtendableOutput, Update, XofReader};
 
-	// Both lengths are compile-time constants at every call site (a 13-byte
-	// label, a 32- or 64-byte output). Converting fallibly rather than with a
+	// Both lengths are fixed per KEM at every call site (a 13-byte label and
+	// an output of at most 112 bytes: 32 or 64 for X-Wing / ML-KEM, 88 or 112
+	// for FrodoKEM). Converting fallibly rather than with a
 	// truncating cast keeps this free of unreachable panics.
 	let label_len = u16::try_from(label.len()).map_err(|_| HpkeError::DeriveKeyPairError)?;
 	let out_len = u16::try_from(out.len()).map_err(|_| HpkeError::DeriveKeyPairError)?;

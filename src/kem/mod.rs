@@ -61,7 +61,9 @@ pub trait Kem: Sealed {
 	) -> Result<(Self::PrivateKey, Self::PublicKey), HpkeError>;
 
 	/// `DeriveKeyPair(ikm)` — RFC 9180 §7.1.3 for the DHKEMs,
-	/// draft-ietf-hpke-pq §3.2/§4.2 for the post-quantum KEMs.
+	/// draft-ietf-hpke-pq §3.2/§4.2 for the post-quantum KEMs. The FrodoKEM
+	/// KEMs (`frodokem` feature) follow a profile defined by this crate, not
+	/// by any specification; see `kem::frodo`.
 	fn derive_key_pair(ikm: &[u8]) -> Result<(Self::PrivateKey, Self::PublicKey), HpkeError>;
 
 	/// Encapsulate a shared secret to a recipient public key.
