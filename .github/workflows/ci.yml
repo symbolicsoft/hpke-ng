@@ -44,7 +44,7 @@ jobs:
       - name: cargo clippy (no-default-features)
         run: cargo clippy --lib --no-default-features -- -D warnings
       - name: cargo clippy (all features)
-        run: cargo clippy --all-targets --features pq,hazmat-kat-internals,hazmat-differential -- -D warnings
+        run: cargo clippy --all-targets --features pq,hqc-draft,hazmat-kat-internals,hazmat-differential -- -D warnings
       - name: cargo test
         run: cargo test
       - name: cargo test (pq)
@@ -53,8 +53,29 @@ jobs:
         run: cargo test --features pq,hazmat-kat-internals
       - name: cargo test (pq + both hazmat features)
         run: cargo test --features pq,hazmat-differential,hazmat-kat-internals
+      - name: cargo test (hqc-draft)
+        run: cargo test --features hqc-draft
+      - name: cargo run --example hqc_suite
+        run: cargo run --example hqc_suite --features hqc-draft
+      - name: cargo test (pq + hqc-draft + both hazmat features)
+        run: cargo test --features pq,hqc-draft,hazmat-differential,hazmat-kat-internals
       - name: cargo build --release
         run: cargo build --release
+
+  hqcr-differential:
+    name: HQC differential (hqcr)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - working-directory: differential-hqcr
+        run: cargo fmt --check
+      - working-directory: differential-hqcr
+        run: cargo clippy --all-targets -- -D warnings
+      - working-directory: differential-hqcr
+        run: cargo test
 
   no-std:
     name: no-std check (thumbv7em-none-eabihf)
@@ -67,6 +88,7 @@ jobs:
           targets: thumbv7em-none-eabihf
       - run: cargo check --target thumbv7em-none-eabihf --no-default-features
       - run: cargo check --target thumbv7em-none-eabihf --no-default-features --features pq
+      - run: cargo check --target thumbv7em-none-eabihf --no-default-features --features hqc-draft
 
   doc:
     name: cargo doc
@@ -78,7 +100,7 @@ jobs:
           toolchain: ${{ env.MSRV }}
       - env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc --no-deps --features pq
+        run: cargo doc --no-deps --features pq,hqc-draft
 
   deny:
     name: cargo-deny
@@ -88,6 +110,12 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check advisories bans licenses sources
+      # deny.toml's advisory ignores are for dev-only crates but match by ID;
+      # re-check the runtime graph with no ignores so they cannot mask a hit.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          arguments: --exclude-dev --all-features --config deny-runtime.toml
+          command: check advisories
 
   package:
     name: cargo package
@@ -111,6 +139,7 @@ jobs:
           - open
           - key_schedule
           - derive_key_pair
+          - open_hqc
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
@@ -120,4 +149,6 @@ jobs:
       - name: cargo fuzz run ${{ matrix.target }}
         run: |
           host=$(rustc -vV | awk '/^host/ { print $2 }')
-          cargo fuzz run --target "$host" ${{ matrix.target }} -- -max_total_time=60 -rss_limit_mb=4096
+          # HQC keys and ciphertexts exceed libFuzzer's default 4096-byte
+          # input limit; raise it so the HQC paths past the length check run.
+          cargo fuzz run --target "$host" ${{ matrix.target }} -- -max_total_time=60 -rss_limit_mb=4096 -max_len=16384

@@ -424,6 +424,59 @@ mod pq_ext {
 }
 
 // ---------------------------------------------------------------------------
+// HQC KEMs (`hqc-draft`): Base + Psk only, no auth. Each level paired with
+// the KDF/AEAD strength the draft recommends, plus one mismatched pairing.
+// ---------------------------------------------------------------------------
+
+#[cfg(feature = "hqc-draft")]
+mod hqc {
+	use super::*;
+
+	roundtrip_base_sealing!(
+		rt_hqc1_sha256_aes128_base,
+		Hqc1Draft01,
+		HkdfSha256,
+		Aes128Gcm
+	);
+	roundtrip_base_sealing!(
+		rt_hqc3_sha384_aes256_base,
+		Hqc3Draft01,
+		HkdfSha384,
+		Aes256Gcm
+	);
+	roundtrip_base_sealing!(
+		rt_hqc5_sha512_aes256_base,
+		Hqc5Draft01,
+		HkdfSha512,
+		Aes256Gcm
+	);
+	roundtrip_base_sealing!(
+		rt_hqc3_sha256_chacha20_base,
+		Hqc3Draft01,
+		HkdfSha256,
+		ChaCha20Poly1305
+	);
+	roundtrip_psk_sealing!(
+		rt_hqc1_sha256_chacha20_psk,
+		Hqc1Draft01,
+		HkdfSha256,
+		ChaCha20Poly1305
+	);
+	roundtrip_psk_sealing!(
+		rt_hqc3_sha384_aes256_psk,
+		Hqc3Draft01,
+		HkdfSha384,
+		Aes256Gcm
+	);
+	roundtrip_psk_sealing!(
+		rt_hqc5_sha512_chacha20_psk,
+		Hqc5Draft01,
+		HkdfSha512,
+		ChaCha20Poly1305
+	);
+}
+
+// ---------------------------------------------------------------------------
 // ExportOnly roundtrips — `seal_*`/`open_*` are uninstantiable for `ExportOnly`
 // (compile-time guarantee), so these macros only exercise the `*_export*`
 // methods. Sender and receiver derived secrets must agree at multiple lengths.
@@ -544,6 +597,14 @@ roundtrip_export_only_auth_psk!(
 	DhKemP521HkdfSha512,
 	HkdfSha512
 );
+
+#[cfg(feature = "hqc-draft")]
+mod hqc_export {
+	use super::*;
+	roundtrip_export_only_base!(rt_hqc1_sha256_export_base, Hqc1Draft01, HkdfSha256);
+	roundtrip_export_only_psk!(rt_hqc3_sha384_export_psk, Hqc3Draft01, HkdfSha384);
+	roundtrip_export_only_base!(rt_hqc5_sha512_export_base, Hqc5Draft01, HkdfSha512);
+}
 
 #[cfg(feature = "pq")]
 mod pq_export {

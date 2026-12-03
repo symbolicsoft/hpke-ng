@@ -9,6 +9,10 @@ use crate::HpkeError;
 use crate::sealed::Sealed;
 
 pub mod dh;
+#[cfg(feature = "hqc-draft")]
+pub mod hqc;
+#[cfg(any(feature = "pq", feature = "hqc-draft"))]
+pub(crate) mod labeled_derive;
 #[cfg(feature = "pq")]
 pub mod pq;
 

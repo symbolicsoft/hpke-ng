@@ -43,7 +43,7 @@ The design takes one position on each: no provider abstraction, no owned RNG, ty
 - **Type-tagged keys.** Private keys carry their KEM in their type, so passing a `DhKemP256` key into an X25519 suite is rejected by the compiler, not at runtime.
 - **Caller-provided RNG.** No PRNG owned by the configuration; cloning cannot alias randomness.
 - **Structural nonce-reuse prevention.** `Context` is non-cloneable and refuses to encrypt at `seq == u64::MAX`.
-- **`no_std` + `alloc`.** `HpkeError` implements `core::error::Error` regardless; the default `std` feature only forwards `std` to the `subtle` dependency.
+- **`no_std` + `alloc`.** `HpkeError` implements `core::error::Error` regardless; the default `std` feature forwards `std` to the `subtle` dependency and, with `hqc-draft`, to `hqc-kem` (enabling its runtime CPU-feature detection for the carry-less-multiply backend).
 - **One provider stack.** All primitives from RustCrypto-org crates.
 
 ## Compile-time guarantees
@@ -62,9 +62,23 @@ The design takes one position on each: no provider abstraction, no owned RNG, ty
 |-----------|----------|
 | KEMs      | `DhKemX25519HkdfSha256`, `DhKemX448HkdfSha512`, `DhKemP256HkdfSha256`, `DhKemP384HkdfSha384`, `DhKemP521HkdfSha512`, `DhKemK256HkdfSha256` |
 | KEMs (post-quantum, `pq` feature) | `XWingDraft06`, `MlKem768`, `MlKem1024` — registered by [draft-ietf-hpke-pq](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/), not RFC 9180 |
+| KEMs (code-based, `hqc-draft` feature, **experimental**) | `Hqc1Draft01`, `Hqc3Draft01`, `Hqc5Draft01` (and `HqcNDraft01WithId<ID>`) — [draft-reddy-hpke-hqc-01](https://datatracker.ietf.org/doc/draft-reddy-hpke-hqc/) standalone KEMs. No IANA codepoints exist yet, so the aliases use provisional IDs `0xFF01`/`0xFF03`/`0xFF05`; use the `WithId` form to match a peer (`0x0000` and IANA-registered IDs are compile errors). See [HQC (experimental)](#hqc-experimental) |
 | KDFs      | `HkdfSha256`, `HkdfSha384`, `HkdfSha512` |
 | AEADs     | `Aes128Gcm`, `Aes256Gcm`, `ChaCha20Poly1305`, `ExportOnly` |
 | Modes     | Base, Psk, Auth, AuthPsk |
+
+### HQC (experimental)
+
+The `hqc-draft` feature adds HQC, a code-based KEM selected by NIST as the backup to ML-KEM, so a suite such as `Hpke<Hqc3Draft01, HkdfSha384, Aes256Gcm>` rests on no lattice assumption. It is exempt from semver: type names, provisional KEM IDs and the HQC revision may change with each draft.
+
+- **Interoperability profile:** draft-reddy-hpke-hqc-01 standalone KEMs · HQC reference commit `161cd4f` (via `hqc-kem` 0.1.0-rc.0) · KEM ID as agreed with the peer. The draft pins the 22 August 2025 HQC specification, which samples differently: a peer built on that text cannot import hpke-ng private keys or reproduce `DeriveKeyPair`, and can exchange messages only at HQC-3.
+- **A hedge, not an upgrade.** A standalone HQC suite is not a hybrid and has no classical fallback, and HQC has far less deployment history than ML-KEM. Use it beside ML-KEM or X-Wing for algorithm diversity.
+- **Cost.** HQC-3 encapsulated keys are 8,978 bytes and public keys 4,514 bytes (HQC-5: 14,421 and 7,237), and each operation takes milliseconds rather than tens of microseconds. Prefer HQC-3 or HQC-5; the draft recommends against HQC-1.
+
+[`examples/hqc_suite.rs`](examples/hqc_suite.rs) walks through the whole `Hpke<Hqc3Draft01, HkdfSha256, Aes256Gcm>` suite: key serialization, Base and PSK modes, multi-message contexts, the exporter, implicit rejection, and matching a peer's KEM ID.
+```bash
+cargo run --release --example hqc_suite --features hqc-draft
+```
 
 ## Performance
 
@@ -153,6 +167,7 @@ This crate composes RustCrypto primitives. Constant-time properties are inherite
 | ChaCha20-Poly1305 | CT by construction. |
 | AES-128-GCM, AES-256-GCM | **CT only with hardware AES-NI/PCLMULQDQ.** Prefer `ChaCha20Poly1305` on platforms without these instructions. |
 | ML-KEM, X-Wing | CT per upstream documentation; both crates are pre-1.0. |
+| HQC (`hqc-draft`) | CT per upstream documentation; `hqc-kem` is a release candidate with no stated audit. Not yet independently timing-reviewed. |
 
 ## Zeroization
 
@@ -168,25 +183,32 @@ cargo test --features pq                                          # + post-quant
 cargo test --features pq,hazmat-kat-internals                     # + RFC 9180 KAT
 cargo test --features pq,hazmat-kat-internals --test compile_fail # + compile-time invariant tests
 cargo test --features pq,hazmat-differential,hazmat-kat-internals # + differential vs hpke-rs
+cargo test --features hqc-draft                                   # + HQC official KATs
+cargo test --manifest-path differential-hqcr/Cargo.toml           # HQC KEMs vs hqcr (separate crate)
 ```
+
+The official HQC known-answer vectors are committed in condensed form (public keys and ciphertexts as SHA-256 digests), about 125 KB instead of 11 MB; `tests/vectors/hqc/condense.py` regenerates them from the `.rsp` files.
 
 To regenerate the compile-fail `.stderr` fixtures after an intentional change (e.g. a toolchain bump), run:
 ```bash
-TRYBUILD=overwrite cargo test --features pq,hazmat-kat-internals --test compile_fail
+TRYBUILD=overwrite cargo test --features pq,hqc-draft,hazmat-kat-internals --test compile_fail
 ```
 This rewrites the fixtures unconditionally and should not be used as the normal test invocation.
 
 Coverage includes:
 
-- **Roundtrip matrix** — 57 macro-generated tests across every ciphersuite × mode combination.
+- **Roundtrip matrix** — 67 macro-generated tests (with `pq` and `hqc-draft`) across every ciphersuite × mode combination.
 - **Negative matrix** — 19 tests asserting that each transcript input actually binds (`info`, `aad`, PSK, PSK ID, sender public key), that tampered, truncated and replayed ciphertexts are refused, and that a failed `open` leaves the sequence counter untouched.
-- **Known-answer tests** — the RFC 9180 vectors for X25519, X448, P-256, P-521 and secp256k1, plus the official X-Wing draft vectors.
-- **Cross-implementation differential** — against `hpke-rs` (X25519, P-256, secp256k1) and against `rust-hpke` (P-384, P-521, ML-KEM-768, ML-KEM-1024, X-Wing, with X25519/P-256 as controls). Between the two, every supported ciphersuite is checked against either published vectors or an independent implementation.
-- **Compile-fail tests** — locking in the type-system invariants: `Context` is non-cloneable, `ExportOnly` cannot seal, PQ KEMs cannot authenticate, each key-schedule path rejects the wrong mode tag, and external crates cannot implement the sealed supertrait.
+- **Known-answer tests** — the RFC 9180 vectors for X25519, X448, P-256, P-521 and secp256k1, plus the official X-Wing draft vectors and all 300 official HQC vectors (driven through the public `Kem` API).
+- **Cross-implementation differential** — against `hpke-rs` (X25519, P-256, secp256k1) and against `rust-hpke` (P-384, P-521, ML-KEM-768, ML-KEM-1024, X-Wing, with X25519/P-256 as controls). HQC is checked against `hqcr`, a second HQC implementation, in the separate `differential-hqcr` crate (so `hqcr` is not a dev-dependency); where the HQC revision mismatch makes them differ (seed expansion at every level, ciphertexts at HQC-1 and HQC-5), the tests assert that divergence, so they flag it when the backends converge. Between them, every supported KEM is checked against either published vectors or an independent implementation. For HQC this holds at the KEM layer only: the draft publishes no HPKE-level vectors, and only HQC-3 ciphertexts cross-check against `hqcr`.
+- **Compile-fail tests** — locking in the type-system invariants: `Context` is non-cloneable, `ExportOnly` cannot seal, PQ and HQC KEMs cannot authenticate, each key-schedule path rejects the wrong mode tag, and external crates cannot implement the sealed supertrait.
 - **Unit tests** — including direct verification of the RFC 9180 §5.2 nonce derivation formula (`nonce = base_nonce XOR I2OSP(seq, Nn)`) at sequence-number boundaries.
-- **Fuzzing** — five `cargo-fuzz` targets over the parsers, `DeriveKeyPair`, the key schedule, and `open`; panics are treated as bugs.
+- **Fuzzing** — six `cargo-fuzz` targets over the parsers, `DeriveKeyPair`, the key schedule, and `open` (X25519 and HQC-3), with HQC included in every per-KEM target; panics are treated as bugs. HQC keys and ciphertexts exceed libFuzzer's default 4096-byte input limit, so raise it or the HQC paths past the length check are never reached:
+  ```bash
+  cargo fuzz run -O open_hqc -- -max_len=16384
+  ```
 
-The full suite (without the `hpke-rs` differential) runs in under two seconds.
+With default features the suite (without the `hpke-rs` differential) runs in under two seconds. The `hqc-draft` known-answer tests add roughly ten seconds in a debug build, since each of the 300 vectors runs HQC key generation; `--release` makes them much faster.
 
 ## Migration from `hpke-rs`
 
