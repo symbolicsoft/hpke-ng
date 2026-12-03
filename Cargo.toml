@@ -61,6 +61,18 @@ criterion           = { version = "0.8", features = ["html_reports"] }
 hex                 = "0.4"
 hpke                = { version = "0.14", default-features = false, features = ["x25519", "nistp", "aes", "chacha", "alloc", "mlkem"] }
 
+# FrodoKEM's matrix arithmetic is very slow unoptimized; optimize the backend
+# and its primitives in this repository's own debug/test builds only (profile
+# settings do not apply to downstream users of the crate).
+[profile.dev.package.frodo-kem-rs]
+opt-level = 3
+[profile.dev.package.aes]
+opt-level = 3
+[profile.dev.package.shake]
+opt-level = 3
+[profile.dev.package.keccak]
+opt-level = 3
+
 [profile.bench]
 lto = "thin"
 codegen-units = 1
@@ -72,6 +84,10 @@ required-features = ["hazmat-kat-internals"]
 [[test]]
 name = "compile_fail"
 required-features = ["pq", "hazmat-kat-internals"]
+
+[[test]]
+name = "kat_frodokem"
+required-features = ["frodokem"]
 
 [[bench]]
 name = "bench"
