@@ -156,6 +156,14 @@ macro_rules! frodo_variant {
 		impl<const KEM_ID: u16> $marker<KEM_ID> {
 			const ALG: Algorithm = Algorithm::$alg;
 
+			/// `Frodo.KeyGen` from `s || seedSE || z`, shared by `generate` and
+			/// `derive_key_pair`.
+			///
+			/// The backend's only failure is a seed of the wrong length, and
+			/// both callers pass exactly `params().key_seed_length` bytes, so
+			/// the error arm is unreachable. It still returns an error rather
+			/// than panicking; `DeriveKeyPairError` ("a key-derivation step
+			/// failed") is the nearest existing variant for either caller.
 			fn keypair_from_seed(seed: &[u8]) -> Result<($sk_wrap, $pk_wrap), HpkeError> {
 				let (pk, sk) = Self::ALG
 					.generate_keypair_from_seed(seed)
