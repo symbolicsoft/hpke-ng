@@ -43,8 +43,8 @@ The design takes one position on each: no provider abstraction, no owned RNG, ty
 - **Type-tagged keys.** Private keys carry their KEM in their type, so passing a `DhKemP256` key into an X25519 suite is rejected by the compiler, not at runtime.
 - **Caller-provided RNG.** No PRNG owned by the configuration; cloning cannot alias randomness.
 - **Structural nonce-reuse prevention.** `Context` is non-cloneable and refuses to encrypt at `seq == u64::MAX`.
-- **`no_std` + `alloc`.** `HpkeError` implements `core::error::Error` regardless; the default `std` feature only forwards `std` to the `subtle` dependency.
-- **One provider stack.** All primitives from RustCrypto-org crates.
+- **`no_std` + `alloc`.** `HpkeError` implements `core::error::Error` regardless; the default `std` feature only forwards `std` to the `subtle` dependency. (The experimental `frodokem` feature is the exception: it requires `std`.)
+- **One provider stack.** All primitives from RustCrypto-org crates (except the experimental `frodokem` feature, backed by `frodo-kem-rs`).
 
 ## Compile-time guarantees
 
@@ -62,9 +62,20 @@ The design takes one position on each: no provider abstraction, no owned RNG, ty
 |-----------|----------|
 | KEMs      | `DhKemX25519HkdfSha256`, `DhKemX448HkdfSha512`, `DhKemP256HkdfSha256`, `DhKemP384HkdfSha384`, `DhKemP521HkdfSha512`, `DhKemK256HkdfSha256` |
 | KEMs (post-quantum, `pq` feature) | `XWingDraft06`, `MlKem768`, `MlKem1024` — registered by [draft-ietf-hpke-pq](https://datatracker.ietf.org/doc/draft-ietf-hpke-pq/), not RFC 9180 |
+| KEMs (lattice, `frodokem` feature, **experimental**) | `FrodoKem976Aes`, `FrodoKem976Shake`, `FrodoKem1344Aes`, `FrodoKem1344Shake` (and `…WithId<ID>`) — standard FrodoKEM of ISO/IEC 18033-2:2006/Amd 2:2026. No HPKE binding or IANA codepoints exist yet; see [FrodoKEM (experimental)](#frodokem-experimental) |
 | KDFs      | `HkdfSha256`, `HkdfSha384`, `HkdfSha512` |
 | AEADs     | `Aes128Gcm`, `Aes256Gcm`, `ChaCha20Poly1305`, `ExportOnly` |
 | Modes     | Base, Psk, Auth, AuthPsk |
+
+### FrodoKEM (experimental)
+
+The `frodokem` feature adds FrodoKEM, the conservative unstructured-lattice KEM standardized in ISO/IEC 18033-2:2006/Amd 2:2026, so a suite such as `Hpke<FrodoKem1344Shake, HkdfSha512, Aes256Gcm>` rests on plain LWE rather than the module lattices behind ML-KEM. It is exempt from semver and requires `std`.
+
+- **Standard FrodoKEM only.** The salted variant at 976 and 1344, each with AES-128 or SHAKE-128 matrix generation (the sets the IETF LAMPS certificate and CMS drafts register). Ephemeral FrodoKEM is not offered: HPKE recipient keys are long-lived, and eFrodoKEM must not reuse a public key.
+- **Conformance.** The backend, `frodo-kem-rs` 0.10, reproduces all 400 official known-answer vectors for these sets byte for byte (keys, ciphertexts, shared secrets) through hpke-ng's own `Kem` API.
+- **HPKE profile (defined by this crate).** No IETF document binds FrodoKEM to HPKE yet, so hpke-ng fixes one in the style of draft-ietf-hpke-pq: ISO key and ciphertext encodings unchanged (the private key is the full ISO secret key, as in the LAMPS `OneAsymmetricKey` format, and its embedded public-key hash is checked on load); `DeriveKeyPair` derives the `s || seedSE || z` key-generation seed with `SHAKE256.LabeledDerive(ikm, "DeriveKeyPair", "", 88 or 112)`; the shared secret is FrodoKEM's own. Interoperability needs a peer that implements the same profile.
+- **KEM IDs.** The aliases use provisional IDs `0xFF11`–`0xFF14`; use the `WithId` form to match a peer (`0x0000` and IANA-registered IDs are compile errors).
+- **Cost.** Public keys and ciphertexts are 15–21 KB and private keys 31–43 KB, and every operation is markedly slower than ML-KEM. Base and PSK modes only.
 
 ## Performance
 
@@ -153,6 +164,7 @@ This crate composes RustCrypto primitives. Constant-time properties are inherite
 | ChaCha20-Poly1305 | CT by construction. |
 | AES-128-GCM, AES-256-GCM | **CT only with hardware AES-NI/PCLMULQDQ.** Prefer `ChaCha20Poly1305` on platforms without these instructions. |
 | ML-KEM, X-Wing | CT per upstream documentation; both crates are pre-1.0. |
+| FrodoKEM (`frodokem`) | CT per upstream documentation (`frodo-kem-rs` records a source review; constant-time comparison and selection in decapsulation); no independent audit. |
 
 ## Zeroization
 
@@ -168,25 +180,29 @@ cargo test --features pq                                          # + post-quant
 cargo test --features pq,hazmat-kat-internals                     # + RFC 9180 KAT
 cargo test --features pq,hazmat-kat-internals --test compile_fail # + compile-time invariant tests
 cargo test --features pq,hazmat-differential,hazmat-kat-internals # + differential vs hpke-rs
+cargo test --features frodokem                                    # + FrodoKEM, official ISO KATs
 ```
 
 To regenerate the compile-fail `.stderr` fixtures after an intentional change (e.g. a toolchain bump), run:
 ```bash
-TRYBUILD=overwrite cargo test --features pq,hazmat-kat-internals --test compile_fail
+TRYBUILD=overwrite cargo test --features pq,frodokem,hazmat-kat-internals --test compile_fail
 ```
 This rewrites the fixtures unconditionally and should not be used as the normal test invocation.
 
 Coverage includes:
 
-- **Roundtrip matrix** — 57 macro-generated tests across every ciphersuite × mode combination.
+- **Roundtrip matrix** — 65 macro-generated tests (with `pq` and `frodokem`) across every ciphersuite × mode combination.
 - **Negative matrix** — 19 tests asserting that each transcript input actually binds (`info`, `aad`, PSK, PSK ID, sender public key), that tampered, truncated and replayed ciphertexts are refused, and that a failed `open` leaves the sequence counter untouched.
-- **Known-answer tests** — the RFC 9180 vectors for X25519, X448, P-256, P-521 and secp256k1, plus the official X-Wing draft vectors.
-- **Cross-implementation differential** — against `hpke-rs` (X25519, P-256, secp256k1) and against `rust-hpke` (P-384, P-521, ML-KEM-768, ML-KEM-1024, X-Wing, with X25519/P-256 as controls). Between the two, every supported ciphersuite is checked against either published vectors or an independent implementation.
-- **Compile-fail tests** — locking in the type-system invariants: `Context` is non-cloneable, `ExportOnly` cannot seal, PQ KEMs cannot authenticate, each key-schedule path rejects the wrong mode tag, and external crates cannot implement the sealed supertrait.
+- **Known-answer tests** — the RFC 9180 vectors for X25519, X448, P-256, P-521 and secp256k1, plus the official X-Wing draft vectors and all 400 official ISO FrodoKEM vectors for the supported sets (driven through the public `Kem` API; committed as digests, see `tests/vectors/frodokem/`).
+- **Cross-implementation differential** — against `hpke-rs` (X25519, P-256, secp256k1) and against `rust-hpke` (P-384, P-521, ML-KEM-768, ML-KEM-1024, X-Wing, with X25519/P-256 as controls). Between the two, every supported KEM is checked against either published vectors or an independent implementation (FrodoKEM against the ISO vectors, at the KEM layer: no HPKE-level FrodoKEM vectors exist).
+- **Compile-fail tests** — locking in the type-system invariants: `Context` is non-cloneable, `ExportOnly` cannot seal, PQ and FrodoKEM KEMs cannot authenticate, each key-schedule path rejects the wrong mode tag, and external crates cannot implement the sealed supertrait.
 - **Unit tests** — including direct verification of the RFC 9180 §5.2 nonce derivation formula (`nonce = base_nonce XOR I2OSP(seq, Nn)`) at sequence-number boundaries.
-- **Fuzzing** — five `cargo-fuzz` targets over the parsers, `DeriveKeyPair`, the key schedule, and `open`; panics are treated as bugs.
+- **Fuzzing** — six `cargo-fuzz` targets over the parsers, `DeriveKeyPair`, the key schedule, and `open` (X25519 and FrodoKEM-976), with FrodoKEM included in every per-KEM target; panics are treated as bugs. FrodoKEM keys and ciphertexts exceed libFuzzer's default 4096-byte input limit, so raise it:
+  ```bash
+  cargo fuzz run -O open_frodo -- -max_len=32768
+  ```
 
-The full suite (without the `hpke-rs` differential) runs in under two seconds.
+With default features the suite (without the `hpke-rs` differential) runs in under two seconds; `frodokem` adds roughly twenty seconds for its 400 known-answer vectors.
 
 ## Migration from `hpke-rs`
 
