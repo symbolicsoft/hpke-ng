@@ -139,6 +139,7 @@ jobs:
           - open
           - key_schedule
           - derive_key_pair
+          - open_hqc
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
@@ -148,4 +149,6 @@ jobs:
       - name: cargo fuzz run ${{ matrix.target }}
         run: |
           host=$(rustc -vV | awk '/^host/ { print $2 }')
-          cargo fuzz run --target "$host" ${{ matrix.target }} -- -max_total_time=60 -rss_limit_mb=4096
+          # HQC keys and ciphertexts exceed libFuzzer's default 4096-byte
+          # input limit; raise it so the HQC paths past the length check run.
+          cargo fuzz run --target "$host" ${{ matrix.target }} -- -max_total_time=60 -rss_limit_mb=4096 -max_len=16384
