@@ -6,7 +6,6 @@
 version = 2
 yanked = "deny"
 ignore = [
-	{ id = "RUSTSEC-2026-0173", reason = "unmaintained proc-macro, dev-dependency only, no upstream alternative yet" },
 	# Both remaining hits are crypto-bigint 0.5 / curve25519-dalek 4 pinned by the
 	# dev-only `hpke-rs-rust-crypto` differential oracle (`elliptic-curve 0.13`,
 	# `x25519-dalek 2`). hpke-ng's own graph uses the patched 0.7 / 5.1 lines.
