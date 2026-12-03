@@ -10,6 +10,8 @@ use crate::sealed::Sealed;
 
 pub mod dh;
 #[cfg(feature = "pq")]
+pub(crate) mod labeled_derive;
+#[cfg(feature = "pq")]
 pub mod pq;
 
 /// `suite_id = "KEM" || I2OSP(kem_id, 2)` (RFC 9180 §4.1).
