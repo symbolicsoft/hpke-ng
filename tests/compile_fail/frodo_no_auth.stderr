@@ -1,0 +1,13 @@
+error[E0599]: the associated function or constant `seal_auth` exists for struct `hpke_ng::Hpke<FrodoKem976AesWithId<65297>, hpke_ng::HkdfSha384, hpke_ng::Aes256Gcm>`, but its trait bounds were not satisfied
+  --> tests/compile_fail/frodo_no_auth.rs:12:67
+   |
+12 |     let (_enc, _ct) = Hpke::<FrodoKem976Aes, HkdfSha384, Aes256Gcm>::seal_auth(
+   |                                                                      ^^^^^^^^^ associated function or constant cannot be called due to unsatisfied trait bounds
+   |
+  ::: src/kem/frodo.rs
+   |
+   |         pub struct $marker<const KEM_ID: u16>;
+   |         -------------------------------------- doesn't satisfy `FrodoKem976AesWithId<65297>: AuthKem`
+   |
+   = note: the following trait bounds were not satisfied:
+           `FrodoKem976AesWithId<65297>: AuthKem`

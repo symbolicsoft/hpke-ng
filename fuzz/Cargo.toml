@@ -16,7 +16,7 @@ libfuzzer-sys = "0.4"
 
 [dependencies.hpke-ng]
 path     = ".."
-features = ["pq", "hazmat-kat-internals"]
+features = ["pq", "frodokem", "hazmat-kat-internals"]
 
 # Keep optimisations on for libFuzzer; debug assertions remain enabled by
 # default (cargo-fuzz overrides `[profile.release].debug-assertions = true`).
@@ -42,6 +42,20 @@ bench = false
 [[bin]]
 name  = "open"
 path  = "fuzz_targets/open.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "derive_key_pair_frodo"
+path  = "fuzz_targets/derive_key_pair_frodo.rs"
+test  = false
+doc   = false
+bench = false
+
+[[bin]]
+name  = "open_frodo"
+path  = "fuzz_targets/open_frodo.rs"
 test  = false
 doc   = false
 bench = false

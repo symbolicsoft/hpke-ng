@@ -63,6 +63,13 @@ pub use kem::{
 };
 pub use psk::{MIN_PSK_LEN, Psk};
 
+#[cfg(feature = "frodokem")]
+pub use kem::frodo::{
+	FRODOKEM976AES_PROVISIONAL_ID, FRODOKEM976SHAKE_PROVISIONAL_ID, FRODOKEM1344AES_PROVISIONAL_ID,
+	FRODOKEM1344SHAKE_PROVISIONAL_ID, FrodoKem976Aes, FrodoKem976AesWithId, FrodoKem976Shake,
+	FrodoKem976ShakeWithId, FrodoKem1344Aes, FrodoKem1344AesWithId, FrodoKem1344Shake,
+	FrodoKem1344ShakeWithId,
+};
 #[cfg(feature = "pq")]
 pub use kem::pq::{MlKem768, MlKem1024, XWingDraft06};
 

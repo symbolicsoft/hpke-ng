@@ -1,1 +1,2 @@
 msrv = "1.96"
+doc-valid-idents = ["FrodoKEM", "eFrodoKEM", "..", "SHAKE128", "SHAKE256"]

@@ -44,7 +44,7 @@ jobs:
       - name: cargo clippy (no-default-features)
         run: cargo clippy --lib --no-default-features -- -D warnings
       - name: cargo clippy (all features)
-        run: cargo clippy --all-targets --features pq,hazmat-kat-internals,hazmat-differential -- -D warnings
+        run: cargo clippy --all-targets --features pq,frodokem,hazmat-kat-internals,hazmat-differential -- -D warnings
       - name: cargo test
         run: cargo test
       - name: cargo test (pq)
@@ -53,6 +53,12 @@ jobs:
         run: cargo test --features pq,hazmat-kat-internals
       - name: cargo test (pq + both hazmat features)
         run: cargo test --features pq,hazmat-differential,hazmat-kat-internals
+      - name: cargo test (frodokem)
+        run: cargo test --features frodokem
+      - name: cargo run --example frodokem_suite
+        run: cargo run --example frodokem_suite --features frodokem
+      - name: cargo test (pq + frodokem + both hazmat features)
+        run: cargo test --features pq,frodokem,hazmat-differential,hazmat-kat-internals
       - name: cargo build --release
         run: cargo build --release
 
@@ -67,6 +73,8 @@ jobs:
           targets: thumbv7em-none-eabihf
       - run: cargo check --target thumbv7em-none-eabihf --no-default-features
       - run: cargo check --target thumbv7em-none-eabihf --no-default-features --features pq
+      # `frodokem` is not checked here: it requires std (its backend does not
+      # build without it).
 
   doc:
     name: cargo doc
@@ -78,7 +86,7 @@ jobs:
           toolchain: ${{ env.MSRV }}
       - env:
           RUSTDOCFLAGS: -D warnings
-        run: cargo doc --no-deps --features pq
+        run: cargo doc --no-deps --features pq,frodokem
 
   deny:
     name: cargo-deny
@@ -88,6 +96,12 @@ jobs:
       - uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check advisories bans licenses sources
+      # deny.toml's advisory ignores are for dev-only crates but match by ID;
+      # re-check the runtime graph with no ignores so they cannot mask a hit.
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          arguments: --exclude-dev --all-features --config deny-runtime.toml
+          command: check advisories
 
   package:
     name: cargo package
@@ -111,6 +125,8 @@ jobs:
           - open
           - key_schedule
           - derive_key_pair
+          - derive_key_pair_frodo
+          - open_frodo
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@nightly
@@ -120,4 +136,6 @@ jobs:
       - name: cargo fuzz run ${{ matrix.target }}
         run: |
           host=$(rustc -vV | awk '/^host/ { print $2 }')
-          cargo fuzz run --target "$host" ${{ matrix.target }} -- -max_total_time=60 -rss_limit_mb=4096
+          # FrodoKEM keys and ciphertexts (up to 21,696 bytes) exceed libFuzzer's
+          # default 4096-byte input limit; raise it so their full-length paths run.
+          cargo fuzz run --target "$host" ${{ matrix.target }} -- -max_total_time=60 -rss_limit_mb=4096 -max_len=32768

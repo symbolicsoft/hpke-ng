@@ -56,7 +56,9 @@ pub enum HpkeError {
 	/// (RFC 9180 §7.1.3), which with high probability means the IKM had
 	/// insufficient entropy, or a PRK shorter than the KDF's hash length was
 	/// passed to [`Kdf::expand`](crate::Kdf::expand). The latter is unreachable
-	/// through this crate's own call paths.
+	/// through this crate's own call paths, as is the FrodoKEM backend
+	/// rejecting a key-generation seed (`frodokem` feature), which this
+	/// variant also covers.
 	DeriveKeyPairError,
 }
 

@@ -33,6 +33,7 @@ p521             = { version = "0.14", default-features = false, features = ["ar
 k256             = { version = "0.14", default-features = false, features = ["arithmetic", "ecdh"] }
 ml-kem           = { version = "0.3.2", default-features = false, features = ["zeroize"], optional = true }
 x-wing           = { version = "0.1.0", default-features = false, features = ["zeroize"], optional = true }
+frodo-kem-rs     = { version = "0.10", default-features = false, features = ["frodo976aes", "frodo976shake", "frodo1344aes", "frodo1344shake"], optional = true }
 
 [features]
 default = ["std"]
@@ -40,6 +41,9 @@ default = ["std"]
 # error types implement `core::error::Error` unconditionally.
 std     = ["subtle/std"]
 pq      = ["dep:ml-kem", "dep:x-wing", "dep:shake"]
+# Experimental and exempt from semver: FrodoKEM (ISO/IEC 18033-2 Amd 2) has no
+# HPKE specification yet. Requires std: the backend does not build without it.
+frodokem = ["std", "dep:frodo-kem-rs", "dep:shake"]
 comparative = ["pq"]
 hazmat-differential  = []
 hazmat-kat-internals = []
@@ -57,6 +61,18 @@ criterion           = { version = "0.8", features = ["html_reports"] }
 hex                 = "0.4"
 hpke                = { version = "0.14", default-features = false, features = ["x25519", "nistp", "aes", "chacha", "alloc", "mlkem"] }
 
+# FrodoKEM's matrix arithmetic is very slow unoptimized; optimize the backend
+# and its primitives in this repository's own debug/test builds only (profile
+# settings do not apply to downstream users of the crate).
+[profile.dev.package.frodo-kem-rs]
+opt-level = 3
+[profile.dev.package.aes]
+opt-level = 3
+[profile.dev.package.shake]
+opt-level = 3
+[profile.dev.package.keccak]
+opt-level = 3
+
 [profile.bench]
 lto = "thin"
 codegen-units = 1
@@ -68,6 +84,14 @@ required-features = ["hazmat-kat-internals"]
 [[test]]
 name = "compile_fail"
 required-features = ["pq", "hazmat-kat-internals"]
+
+[[test]]
+name = "kat_frodokem"
+required-features = ["frodokem"]
+
+[[example]]
+name = "frodokem_suite"
+required-features = ["frodokem"]
 
 [[bench]]
 name = "bench"

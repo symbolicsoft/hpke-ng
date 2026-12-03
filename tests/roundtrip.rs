@@ -424,6 +424,52 @@ mod pq_ext {
 }
 
 // ---------------------------------------------------------------------------
+// FrodoKEM (`frodokem`): Base + Psk only, no auth.
+// ---------------------------------------------------------------------------
+
+#[cfg(feature = "frodokem")]
+mod frodo {
+	use super::*;
+
+	roundtrip_base_sealing!(
+		rt_frodo976aes_sha384_aes256_base,
+		FrodoKem976Aes,
+		HkdfSha384,
+		Aes256Gcm
+	);
+	roundtrip_base_sealing!(
+		rt_frodo976shake_sha256_chacha20_base,
+		FrodoKem976Shake,
+		HkdfSha256,
+		ChaCha20Poly1305
+	);
+	roundtrip_base_sealing!(
+		rt_frodo1344aes_sha512_aes256_base,
+		FrodoKem1344Aes,
+		HkdfSha512,
+		Aes256Gcm
+	);
+	roundtrip_base_sealing!(
+		rt_frodo1344shake_sha512_chacha20_base,
+		FrodoKem1344Shake,
+		HkdfSha512,
+		ChaCha20Poly1305
+	);
+	roundtrip_psk_sealing!(
+		rt_frodo976aes_sha256_aes128_psk,
+		FrodoKem976Aes,
+		HkdfSha256,
+		Aes128Gcm
+	);
+	roundtrip_psk_sealing!(
+		rt_frodo1344shake_sha512_aes256_psk,
+		FrodoKem1344Shake,
+		HkdfSha512,
+		Aes256Gcm
+	);
+}
+
+// ---------------------------------------------------------------------------
 // ExportOnly roundtrips — `seal_*`/`open_*` are uninstantiable for `ExportOnly`
 // (compile-time guarantee), so these macros only exercise the `*_export*`
 // methods. Sender and receiver derived secrets must agree at multiple lengths.
@@ -544,6 +590,21 @@ roundtrip_export_only_auth_psk!(
 	DhKemP521HkdfSha512,
 	HkdfSha512
 );
+
+#[cfg(feature = "frodokem")]
+mod frodo_export {
+	use super::*;
+	roundtrip_export_only_base!(
+		rt_frodo976shake_sha384_export_base,
+		FrodoKem976Shake,
+		HkdfSha384
+	);
+	roundtrip_export_only_psk!(
+		rt_frodo1344aes_sha512_export_psk,
+		FrodoKem1344Aes,
+		HkdfSha512
+	);
+}
 
 #[cfg(feature = "pq")]
 mod pq_export {
