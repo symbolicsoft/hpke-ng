@@ -183,14 +183,11 @@ cargo test --features pq                                          # + post-quant
 cargo test --features pq,hazmat-kat-internals                     # + RFC 9180 KAT
 cargo test --features pq,hazmat-kat-internals --test compile_fail # + compile-time invariant tests
 cargo test --features pq,hazmat-differential,hazmat-kat-internals # + differential vs hpke-rs
-cargo test --features hqc-draft                                   # + HQC official KATs (needs vectors, below)
+cargo test --features hqc-draft                                   # + HQC official KATs
 cargo test --manifest-path differential-hqcr/Cargo.toml           # HQC KEMs vs hqcr (separate crate)
 ```
 
-The official HQC known-answer vectors (about 11 MB) are not committed. After `cargo fetch`, copy them from the `hqc-kem` crate (see `tests/vectors/hqc/README.md`):
-```bash
-cp ~/.cargo/registry/src/*/hqc-kem-0.1.0-rc.0/kat/hqc-*.rsp tests/vectors/hqc/
-```
+The official HQC known-answer vectors are committed in condensed form (public keys and ciphertexts as SHA-256 digests), about 125 KB instead of 11 MB; `tests/vectors/hqc/condense.py` regenerates them from the `.rsp` files.
 
 To regenerate the compile-fail `.stderr` fixtures after an intentional change (e.g. a toolchain bump), run:
 ```bash

@@ -53,11 +53,6 @@ jobs:
         run: cargo test --features pq,hazmat-kat-internals
       - name: cargo test (pq + both hazmat features)
         run: cargo test --features pq,hazmat-differential,hazmat-kat-internals
-      - name: fetch official HQC KAT vectors
-        shell: bash
-        run: |
-          cargo fetch
-          cp "${CARGO_HOME:-$HOME/.cargo}"/registry/src/*/hqc-kem-0.1.0-rc.0/kat/hqc-*.rsp tests/vectors/hqc/
       - name: cargo test (hqc-draft)
         run: cargo test --features hqc-draft
       - name: cargo run --example hqc_suite
